@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trappstegsquiz – Luft, vatten, mark, syror och baser (Kemi kap. 2)</title>
+<meta name="claude:search" content="Ett trappstegsquiz i kemi på svenska om luft, vatten, mark, syror och baser. Eleven klättrar fyra trappor med tolv flervalsfrågor i varje, har tre liv och faller ner till senaste golvet vid fel svar. Grön och ljus layout med trappa till vänster och frågepanel till höger, liknande ett Miljonären-spel.">
+
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #edf8f2;
+    --surface: #ffffff;
+    --text: #0c1e16;
+    --text-dim: #4a6e5c;
+    --border: rgba(12,30,22,.1);
+    --shadow: 0 4px 20px rgba(12,30,22,.09);
+    --shadow-lg: 0 8px 40px rgba(12,30,22,.14);
+    --blue: #2e7d4f;
+    --blue-lt: rgba(46,125,79,.1);
+    --blue-bd: rgba(46,125,79,.28);
+    --amber: #b06a00;
+    --violet: #6a35c0;
+    --ok: #1e8a4a;
+    --ok-bg: #edfaf3;
+    --wrong: #c63030;
+    --wrong-bg: #fdf0f0;
+    --safe-bg: rgba(106,53,192,.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family:'DM Sans',sans-serif;
+    background:var(--bg); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+    padding:32px 16px 80px; position:relative; overflow-x:hidden;
+  }
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image:radial-gradient(circle,rgba(46,125,79,.09) 1px,transparent 1px);
+    background-size:28px 28px;
+  }
+  body > * { position:relative; z-index:1; }
+
+  header { text-align:center; margin-bottom:24px; }
+  .subject-tag {
+    display:inline-block; background:var(--blue-lt); color:var(--blue);
+    font-size:10px; font-weight:500; letter-spacing:2.5px; text-transform:uppercase;
+    padding:4px 14px; border-radius:20px; border:1px solid var(--blue-bd); margin-bottom:10px;
+  }
+  h1 { font-family:'Fraunces',serif; font-weight:600; font-size:clamp(1.4rem,4vw,2rem); color:var(--text); }
+  h1 em { font-style:italic; color:var(--amber); }
+  .subtitle { margin-top:6px; color:var(--text-dim); font-size:13px; }
+
+  .top-bar {
+    display:flex; gap:14px; align-items:center; margin-bottom:22px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:40px; padding:9px 22px; flex-wrap:wrap; justify-content:center;
+    box-shadow:var(--shadow);
+  }
+  .lives { display:flex; gap:5px; align-items:center; }
+  .heart { font-size:1.2rem; transition:all .3s; }
+  .heart.lost { filter:grayscale(1); opacity:.3; transform:scale(.85); }
+  .divider-v { width:1px; height:22px; background:var(--border); }
+  .stat-inline { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--text-dim); }
+  .stat-inline strong { color:var(--text); font-weight:600; font-family:'Fraunces',serif; font-size:1.05rem; }
+  .stage-dots { display:flex; gap:5px; align-items:center; }
+  .stage-dot { width:9px; height:9px; border-radius:50%; background:rgba(46,125,79,.18); border:1.5px solid rgba(46,125,79,.25); transition:all .3s; }
+  .stage-dot.done   { background:var(--ok); border-color:var(--ok); }
+  .stage-dot.active { background:var(--blue); border-color:var(--blue); box-shadow:0 0 0 2px rgba(46,125,79,.2); }
+
+  .game-layout { display:grid; grid-template-columns:128px 1fr; gap:18px; width:100%; max-width:840px; align-items:start; }
+
+  .staircase {
+    display:flex; flex-direction:column; gap:4px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:12px 8px; box-shadow:var(--shadow);
+    position:sticky; top:24px;
+  }
+  .step-row { display:flex; align-items:center; gap:7px; border-radius:8px; padding:5px 8px; transition:all .3s; border:1.5px solid transparent; }
+  .step-row.future  { opacity:.32; }
+  .step-row.passed  { background:rgba(46,125,79,.08); border-color:rgba(46,125,79,.22); }
+  .step-row.current { background:var(--blue-lt); border-color:var(--blue-bd); box-shadow:0 2px 10px rgba(46,125,79,.15); }
+  .step-row.safe.passed  { background:var(--safe-bg); border-color:rgba(106,53,192,.28); }
+  .step-row.safe.current { background:rgba(106,53,192,.1); border-color:rgba(106,53,192,.42); }
+  .step-num { font-family:'Fraunces',serif; font-weight:600; font-size:.8rem; width:20px; text-align:right; flex-shrink:0; }
+  .step-row.future  .step-num { color:var(--text-dim); }
+  .step-row.passed  .step-num { color:var(--blue); }
+  .step-row.current .step-num { color:var(--blue); }
+  .step-row.safe.passed  .step-num { color:var(--violet); }
+  .step-row.safe.current .step-num { color:var(--violet); }
+  .step-bar { flex:1; height:4px; border-radius:2px; background:rgba(12,30,22,.08); }
+  .step-row.passed  .step-bar { background:rgba(46,125,79,.4); }
+  .step-row.current .step-bar { background:var(--blue); }
+  .step-row.safe.passed  .step-bar { background:rgba(106,53,192,.4); }
+  .step-row.safe.current .step-bar { background:var(--violet); }
+  .step-icon { font-size:.75rem; width:16px; text-align:center; flex-shrink:0; }
+  .safe-label { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--violet); opacity:.65; text-align:center; margin:2px 0; }
+
+  .q-panel { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:26px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:18px; }
+  .step-badge { display:inline-flex; align-items:center; gap:6px; background:var(--blue-lt); color:var(--blue); border:1px solid var(--blue-bd); border-radius:20px; font-size:11px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase; padding:4px 12px; width:fit-content; }
+  .step-badge.safe-step { background:var(--safe-bg); color:var(--violet); border-color:rgba(106,53,192,.28); }
+  .section-tag { font-size:11px; color:var(--text-dim); background:rgba(12,30,22,.05); border:1px solid var(--border); border-radius:8px; padding:3px 10px; width:fit-content; }
+  .question-text { font-family:'Fraunces',serif; font-size:1.12rem; font-weight:300; color:var(--text); line-height:1.6; }
+  .question-text b { font-weight:600; }
+
+  .answers { display:flex; flex-direction:column; gap:9px; }
+  .ans-btn { display:flex; align-items:flex-start; gap:12px; background:var(--bg); border:1.5px solid var(--border); border-radius:12px; padding:11px 14px; cursor:pointer; text-align:left; font-family:'DM Sans',sans-serif; font-size:12.5px; color:var(--text); transition:all .17s; box-shadow:0 2px 6px rgba(12,30,22,.05); line-height:1.45; }
+  .ans-btn:hover:not(:disabled) { background:#fff; border-color:var(--blue-bd); transform:translateY(-1px); box-shadow:var(--shadow); }
+  .ans-btn:disabled { cursor:default; }
+  .ans-key { width:24px; height:24px; border-radius:6px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; background:rgba(12,30,22,.07); color:var(--text-dim); transition:all .17s; margin-top:1px; }
+  .ans-btn.correct { background:var(--ok-bg)!important; border-color:rgba(30,138,74,.45)!important; }
+  .ans-btn.correct .ans-key { background:var(--ok); color:#fff; }
+  .ans-btn.correct span:last-child { color:var(--ok); font-weight:500; }
+  .ans-btn.wrong-pick { background:var(--wrong-bg)!important; border-color:rgba(198,48,48,.4)!important; }
+  .ans-btn.wrong-pick .ans-key { background:var(--wrong); color:#fff; }
+  .ans-btn.wrong-pick span:last-child { color:var(--wrong); }
+
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-4px)} 80%{transform:translateX(4px)} }
+  .shake { animation:shake .4s ease; }
+
+  .feedback { border-radius:10px; padding:10px 14px; font-size:13px; line-height:1.45; text-align:center; }
+  .feedback.ok    { background:var(--ok-bg); color:var(--ok); border:1px solid rgba(30,138,74,.25); }
+  .feedback.wrong { background:var(--wrong-bg); color:var(--wrong); border:1px solid rgba(198,48,48,.2); }
+  .feedback.hidden { display:none; }
+  .kbd-hint { font-size:11px; color:var(--text-dim); text-align:center; opacity:.6; }
+
+  .controls { display:flex; gap:9px; margin-top:10px; justify-content:center; }
+  .btn { border:none; border-radius:10px; cursor:pointer; padding:9px 20px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; transition:all .2s; }
+  .btn-primary { background:var(--blue-lt); color:var(--blue); border:1px solid var(--blue-bd); }
+  .btn-primary:hover { background:var(--blue); color:#fff; transform:translateY(-1px); box-shadow:0 4px 14px rgba(46,125,79,.3); }
+
+  .overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(237,248,242,.92); backdrop-filter:blur(10px); align-items:center; justify-content:center; }
+  .overlay.show { display:flex; }
+  .overlay-box { background:var(--surface); border-radius:24px; padding:44px 40px; text-align:center; max-width:440px; width:90%; box-shadow:var(--shadow-lg); animation:popIn .45s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes popIn { from{transform:scale(.75);opacity:0} to{transform:scale(1);opacity:1} }
+  .overlay-emoji { font-size:3.8rem; margin-bottom:14px; }
+  .overlay-box h2 { font-family:'Fraunces',serif; font-size:1.8rem; font-weight:600; margin-bottom:10px; }
+  .overlay-box p  { color:var(--text-dim); font-size:14px; line-height:1.65; margin-bottom:22px; }
+  #gameover .overlay-box { border:1px solid rgba(198,48,48,.22); }
+  #gameover .overlay-box h2 { color:var(--wrong); }
+  #halftime .overlay-box { border:1px solid rgba(46,125,79,.22); }
+  #halftime .overlay-box h2 { color:var(--blue); }
+  #victory  .overlay-box  { border:1px solid rgba(176,106,0,.25); }
+  #victory  .overlay-box h2 { color:var(--amber); }
+  .v-stats { display:flex; gap:24px; justify-content:center; margin-bottom:22px; flex-wrap:wrap; }
+  .v-val { font-family:'Fraunces',serif; font-size:1.85rem; color:var(--blue); font-weight:600; }
+  .v-lbl { font-size:11px; color:var(--text-dim); }
+  .ht-dots { display:flex; gap:8px; justify-content:center; margin-bottom:20px; }
+  .ht-dot { width:32px; height:6px; border-radius:3px; background:rgba(46,125,79,.15); transition:all .3s; }
+  .ht-dot.done   { background:var(--ok); }
+  .ht-dot.active { background:var(--blue); }
+
+  @media(max-width:600px){
+    .game-layout { grid-template-columns:1fr; }
+    .staircase { flex-direction:row; overflow-x:auto; position:static; padding:10px 12px; gap:3px; }
+    .step-row  { flex-direction:column; align-items:center; gap:3px; min-width:34px; padding:5px 3px; }
+    .step-bar  { width:4px; height:22px; }
+    .safe-label{ display:none; }
+    .step-num  { width:auto; text-align:center; font-size:.75rem; }
+    .step-icon { font-size:.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="subject-tag">Kemi · Kapitel 2 · Trappstegsquiz</div>
+  <h1>Luft, vatten, mark, <em>syror och baser</em></h1>
+  <p class="subtitle">4 delar · 12 steg per del · 48 frågor · Bygger på arbetsbladet, sidorna 46–70</p>
+</header>
+
+<div class="top-bar">
+  <div class="lives">
+    <span class="heart" id="h1">❤️</span>
+    <span class="heart" id="h2">❤️</span>
+    <span class="heart" id="h3">❤️</span>
+  </div>
+  <div class="divider-v"></div>
+  <div class="stat-inline">Del <strong id="stageDisplay">1</strong>/4
+    <div class="stage-dots" style="margin-left:4px;">
+      <div class="stage-dot active" id="sd1"></div>
+      <div class="stage-dot"        id="sd2"></div>
+      <div class="stage-dot"        id="sd3"></div>
+      <div class="stage-dot"        id="sd4"></div>
+    </div>
+  </div>
+  <div class="divider-v"></div>
+  <div class="stat-inline">Steg <strong id="stepDisplay">1</strong>/12</div>
+  <div class="divider-v"></div>
+  <div class="stat-inline">Poäng <strong id="scoreDisplay">0</strong></div>
+  <div class="divider-v"></div>
+  <div class="stat-inline">⏱ <strong id="timeDisplay">0:00</strong></div>
+</div>
+
+<div class="game-layout">
+  <div class="staircase" id="staircase"></div>
+  <div class="q-panel" id="qPanel">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <div class="step-badge" id="stepBadge">Del 1/4 · Steg 1 av 12</div>
+      <div class="section-tag" id="sectionTag"></div>
+    </div>
+    <div class="question-text" id="questionText">Laddar…</div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback hidden" id="feedback"></div>
+    <div class="kbd-hint">Tangenter A · B · C · D</div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn btn-primary" onclick="newGame()">↺ Börja om</button>
+</div>
+
+<div class="overlay" id="gameover">
+  <div class="overlay-box">
+    <div class="overlay-emoji">🧪</div>
+    <h2>Inga liv kvar!</h2>
+    <p>Du nådde steg <strong id="goStep">–</strong> i del <strong id="goStage">–</strong> och fick <strong id="goScore">–</strong> poäng.<br>Titta i arbetsbladet igen och försök en gång till!</p>
+    <button class="btn btn-primary" onclick="newGame()">Försök igen</button>
+  </div>
+</div>
+
+<div class="overlay" id="halftime">
+  <div class="overlay-box">
+    <div class="overlay-emoji" id="htEmoji">⭐</div>
+    <h2 id="htTitle">Del 1 av 4 klar!</h2>
+    <div class="ht-dots">
+      <div class="ht-dot done" id="hd1"></div>
+      <div class="ht-dot"      id="hd2"></div>
+      <div class="ht-dot"      id="hd3"></div>
+      <div class="ht-dot"      id="hd4"></div>
+    </div>
+    <p id="htDesc">Bra jobbat!</p>
+    <div class="v-stats">
+      <div><div class="v-val" id="htScore">–</div><div class="v-lbl">Poäng hittills</div></div>
+      <div><div class="v-val" id="htLives">–</div><div class="v-lbl">Liv kvar</div></div>
+    </div>
+    <button class="btn btn-primary" id="htBtn" onclick="startNextStage()">Fortsätt till del 2 →</button>
+  </div>
+</div>
+
+<div class="overlay" id="victory">
+  <div class="overlay-box">
+    <div class="overlay-emoji">🏆</div>
+    <h2>Alla 48 frågor klara!</h2>
+    <p>Lysande! Du har klättrat alla fyra trapporna och kan luft, vatten, mark, syror och baser.</p>
+    <div class="v-stats">
+      <div><div class="v-val" id="vScore">–</div><div class="v-lbl">Poäng</div></div>
+      <div><div class="v-val" id="vLives">–</div><div class="v-lbl">Liv kvar</div></div>
+      <div><div class="v-val" id="vTime">–</div><div class="v-lbl">Tid</div></div>
+    </div>
+    <button class="btn btn-primary" onclick="newGame()">Spela igen</button>
+  </div>
+</div>
+
+<script>
+// ── 48 FRÅGOR ─────────────────────────────────────────────────────
+// Bygger på arbetsbladet "Luft, vatten, mark, syror och baser" (kemi kap. 2, s. 46–70)
+// opts[0] = rätt svar, opts[1-3] = felval
+const allPairs = [
+
+  // ══ DEL 1: LUFT (s. 46–52) ═══════════════════════════════════
+  { sec:"💨 Luft · s. 47",
+    q:"Vilka två gaser finns det mest av i luften?",
+    opts:[
+      "Kvävgas (ca 78 %) och syrgas (ca 21 %)",
+      "Syrgas (ca 78 %) och kvävgas (ca 21 %)",
+      "Kvävgas (ca 78 %) och koldioxid (ca 21 %)",
+      "Syrgas (ca 78 %) och koldioxid (ca 21 %)"
+    ]},
+
+  { sec:"💨 Luft · s. 47 & 52",
+    q:"Vilka gaser finns det bara <b>lite</b> av i luften?",
+    opts:[
+      "Argon och andra ädelgaser, koldioxid och vattenånga",
+      "Kvävgas, syrgas och vattenånga",
+      "Syrgas, argon och kvävgas",
+      "Kvävgas, koldioxid och syrgas"
+    ]},
+
+  { sec:"💨 Kvävgas · s. 47",
+    q:"Vilken egenskap har kvävgas och vad används den till?",
+    opts:[
+      "Den reagerar inte så lätt – används för att skydda mat och för att djupfrysa",
+      "Den reagerar mycket lätt – får järn att rosta och behövs när något brinner",
+      "Den brinner inte – används i brandsläckare och blir kolsyra i läsk",
+      "Den är mycket giftig – bildas när kol brinner med för lite syre"
+    ]},
+
+  { sec:"💨 Syrgas · s. 47",
+    q:"Vilken egenskap har syrgas och vad används den till?",
+    opts:[
+      "Den reagerar mycket lätt – behövs för förbränning och för att vi ska kunna andas",
+      "Den reagerar inte så lätt – används för att skydda mat och för att djupfrysa",
+      "Den brinner inte – används i brandsläckare och blir kolsyra i läsk",
+      "Den stoppar UV-ljus – finns bara högt upp i atmosfären"
+    ]},
+
+  { sec:"💨 Koldioxid · s. 48",
+    q:"Vilken egenskap har koldioxid och vad används den till?",
+    opts:[
+      "Den brinner inte – används i brandsläckare, och växter gör socker av den",
+      "Den reagerar mycket lätt – behövs för att vi ska kunna andas",
+      "Den reagerar inte så lätt – används för att djupfrysa mat",
+      "Den stoppar UV-ljus – skyddar oss mot solens strålning"
+    ]},
+
+  { sec:"🔥 Förbränning · s. 47–48",
+    q:"Vad händer vid en förbränning?",
+    opts:[
+      "Ett ämne reagerar med syre – nya ämnen (oxider) bildas och det frigörs värme och ljus",
+      "Ett ämne reagerar med kväve – nya ämnen bildas och det blir kallare",
+      "Ett ämne smälter och blir flytande – inga nya ämnen bildas",
+      "Ett ämne försvinner helt – det blir inget kvar efter förbränningen"
+    ]},
+
+  { sec:"🔥 Förbränning · s. 48",
+    q:"Vad bildas när kol brinner med <b>för lite</b> syre?",
+    opts:[
+      "Kolmonoxid – en mycket giftig gas",
+      "Koldioxid – en gas som växter behöver",
+      "Ozon – en gas som stoppar UV-ljus",
+      "Kvävgas – en gas som inte reagerar så lätt"
+    ]},
+
+  { sec:"☀️ Ozon · s. 49",
+    q:"Varför är ozonlagret viktigt?",
+    opts:[
+      "Det stoppar det mesta av solens skadliga UV-ljus så att det inte når marken",
+      "Det håller kvar värmen vid jorden som ett täcke",
+      "Det ger oss syre så att vi kan andas",
+      "Det skyddar sjöar och skogar mot surt regn"
+    ]},
+
+  { sec:"🌍 Växthuseffekten · s. 50",
+    q:"Vad gör växthusgaserna?",
+    opts:[
+      "Släpper in solljus men bromsar värmestrålningen ut i rymden – som ett täcke",
+      "Stoppar solens UV-ljus så att det inte når marken",
+      "Kyler ner jorden genom att släppa ut värmen i rymden",
+      "Gör regnet surt så att sjöar och mark försuras"
+    ]},
+
+  { sec:"🌍 Växthuseffekten · s. 50",
+    q:"Vad menas med <b>förstärkt</b> växthuseffekt?",
+    opts:[
+      "Mer växthusgaser, t.ex. från fossila bränslen, gör att mer värme stannar kvar och temperaturen stiger",
+      "Ozonlagret blir tjockare så att mindre UV-ljus når jorden",
+      "Mindre växthusgaser gör att jorden blir kallare",
+      "Fler växter tar upp koldioxid så att temperaturen sjunker"
+    ]},
+
+  { sec:"✅ Rätt eller fel? · Luft",
+    q:"Vilket av påståendena är <b>RÄTT</b>?",
+    opts:[
+      "Smog är en giftig dimma",
+      "Kolmonoxid är samma gas som koldioxid",
+      "Kvävgas reagerar mycket lätt med andra ämnen",
+      "Utan växthusgaser skulle det bli mycket varmare på jorden"
+    ]},
+
+  { sec:"❌ Rätt eller fel? · Luft",
+    q:"Vilket av påståendena är <b>FEL</b>?",
+    opts:[
+      "Utan växthusgaser skulle det bli mycket varmare på jorden",
+      "Ozon är en giftig gas",
+      "Smog är en giftig dimma",
+      "Kolmonoxid har en syreatom och koldioxid har två"
+    ]},
+
+  // ══ DEL 2: VATTEN (s. 53–59) ═════════════════════════════════
+  { sec:"💧 Vattenmolekylen · s. 53",
+    q:"Vilka grundämnen bildar en vattenmolekyl?",
+    opts:[
+      "Väte och syre – två väteatomer och en syreatom (H₂O)",
+      "Väte och syre – en väteatom och två syreatomer",
+      "Väte och kväve – två väteatomer och en kväveatom",
+      "Kol och syre – en kolatom och två syreatomer"
+    ]},
+
+  { sec:"💧 Tre faser · s. 53",
+    q:"Hur sitter vattenmolekylerna i <b>is</b>?",
+    opts:[
+      "I ett fast nätverk",
+      "De rör sig fritt och blandar sig med luften",
+      "De rör sig runt och glider förbi varandra",
+      "De sitter inte ihop alls utan flyger iväg"
+    ]},
+
+  { sec:"💧 Tre faser · s. 53",
+    q:"Hur beter sig vattenmolekylerna i <b>flytande vatten</b>?",
+    opts:[
+      "Nätverket bryts – molekylerna rör sig och ligger närmare varandra än i is",
+      "De sitter i ett fast nätverk och kan inte röra sig",
+      "De rör sig helt fritt och blandar sig med luften",
+      "De ligger längre ifrån varandra än i is och står stilla"
+    ]},
+
+  { sec:"💧 Tre faser · s. 53",
+    q:"Vad heter vatten i <b>gasfas</b> och hur rör sig molekylerna då?",
+    opts:[
+      "Vattenånga – molekylerna rör sig fritt och blandar sig med luften",
+      "Is – molekylerna sitter i ett fast nätverk",
+      "Vattenånga – molekylerna sitter i ett fast nätverk",
+      "Dimma – molekylerna står stilla i luften"
+    ]},
+
+  { sec:"🧊 Ovanliga egenskaper · s. 54",
+    q:"Varför flyter is på vatten?",
+    opts:[
+      "Is har lägre densitet än flytande vatten",
+      "Is har högre densitet än flytande vatten",
+      "Is är varmare än vattnet runt omkring",
+      "Is innehåller mer syre än flytande vatten"
+    ]},
+
+  { sec:"🧊 Ovanliga egenskaper · s. 54",
+    q:"Vid vilken temperatur har vatten högst densitet?",
+    opts:[
+      "+4 °C",
+      "0 °C",
+      "−4 °C",
+      "+100 °C"
+    ]},
+
+  { sec:"🧊 Ovanliga egenskaper · s. 55",
+    q:"Vatten lagrar värme bra (hög värmekapacitet). Vad betyder det?",
+    opts:[
+      "Vattnets temperatur ändras långsamt – det tar lång tid att värma upp och kyla ner",
+      "Vattnets temperatur ändras mycket snabbt",
+      "Vatten kan aldrig bli kallare än 4 °C",
+      "Vatten kokar redan vid låga temperaturer"
+    ]},
+
+  { sec:"🧪 Lösningsmedel · s. 55–56",
+    q:"Varför är vatten viktigt som lösningsmedel?",
+    opts:[
+      "Det löser många ämnen – blodet transporterar ämnen i kroppen och växter tar upp lösta mineralämnen",
+      "Det löser inga ämnen – därför är vatten så rent",
+      "Det löser bara salt – därför är havet salt",
+      "Det löser bara ämnen när det kokar"
+    ]},
+
+  { sec:"🔄 Vattnets kretslopp · s. 56",
+    q:"Vilken ordning stämmer för vattnets kretslopp?",
+    opts:[
+      "Solen värmer → vattnet avdunstar → vattenångan kondenserar till moln → regn eller snö → sjöar och hav",
+      "Regn → vattnet kondenserar → solen värmer → moln → vattnet avdunstar till hav",
+      "Solen värmer → vattnet kondenserar → moln avdunstar → snö → grundvatten",
+      "Moln → solen värmer → regn avdunstar → vattenånga kondenserar i marken"
+    ]},
+
+  { sec:"🧊 Ovanliga egenskaper · s. 55",
+    q:"Vatten har hög ytspänning. Vad kan det göra att man ser?",
+    opts:[
+      "Vissa små insekter kan gå på vattenytan utan att sjunka",
+      "Is sjunker till botten när sjön fryser",
+      "Vattnet kokar redan vid 50 °C",
+      "Salt kan inte lösa sig i vattnet"
+    ]},
+
+  { sec:"✅ Rätt eller fel? · Vatten",
+    q:"Vilket av påståendena är <b>RÄTT</b>?",
+    opts:[
+      "Det är solen som driver vattnets kretslopp",
+      "Grundvatten är grunda vattendrag",
+      "Det finns gott om rent vatten i världen",
+      "Vattens densitet är som högst vid 0 °C"
+    ]},
+
+  { sec:"❌ Rätt eller fel? · Vatten",
+    q:"Vilket av påståendena är <b>FEL</b>?",
+    opts:[
+      "Grundvatten är grunda vattendrag",
+      "Det är solen som driver vattnets kretslopp",
+      "Blod och urin är vattenlösningar",
+      "Rent vatten är en bristvara i världen"
+    ]},
+
+  // ══ DEL 3: MARK (s. 60–63) ═══════════════════════════════════
+  { sec:"🪨 Berggrunden · s. 60",
+    q:"Vad är en bergart?",
+    opts:[
+      "Det som berggrunden består av – en kemisk förening eller en blandning av flera kemiska föreningar",
+      "Ett enda grundämne som alltid är en metall",
+      "Rester av döda växter och djur som har blivit hårda",
+      "En metallförening som är lönsam att bryta"
+    ]},
+
+  { sec:"🪨 Berggrunden · s. 60",
+    q:"Vad är ett mineral?",
+    opts:[
+      "Ett grundämne eller en kemisk förening som finns i en bergart",
+      "En blandning av flera olika bergarter",
+      "Rester av döda växter och djur i jorden",
+      "Grus och sand som har packats ihop"
+    ]},
+
+  { sec:"⛏️ Malm · s. 61",
+    q:"Vad är en malm?",
+    opts:[
+      "Mineraler som innehåller metallföreningar och som är lönsamma att bryta",
+      "Alla sorters mineraler som finns i berggrunden",
+      "Jord som innehåller mycket rester av döda växter",
+      "Sten som används för att bygga hus och vägar"
+    ]},
+
+  { sec:"🌱 Jord · s. 62",
+    q:"Vilka två delar består jord av?",
+    opts:[
+      "Rester av döda växter och djur, och små grus- och sandkorn",
+      "Vatten och luft",
+      "Metaller och malm",
+      "Is och lera"
+    ]},
+
+  { sec:"🌱 Jord i kretslopp · s. 62",
+    q:"Hur får växterna mineralämnen?",
+    opts:[
+      "Mineralämnena löses i vattnet i jorden och tas upp av rötterna",
+      "De tar upp mineralämnen från luften genom bladen",
+      "De tillverkar själva mineralämnen av solljus",
+      "De får mineralämnen från regnet som faller på bladen"
+    ]},
+
+  { sec:"🌱 Jord i kretslopp · s. 62",
+    q:"Vad händer när växter och djur dör?",
+    opts:[
+      "De bryts ner och ämnena kommer tillbaka till jorden",
+      "Ämnena försvinner helt och kan inte användas igen",
+      "De blir direkt till ny berggrund",
+      "Ämnena stiger upp i luften och blir till ozon"
+    ]},
+
+  { sec:"🌱 Jord i kretslopp · s. 62",
+    q:"Varför gödslar man åkrar?",
+    opts:[
+      "Vid skörd tas ämnen bort från jorden – gödseln ger tillbaka ämnena",
+      "För att jorden ska bli surare så att växterna växer bättre",
+      "För att ta bort mineralämnen som växterna inte tål",
+      "För att jorden ska hålla kvar mer värme på vintern"
+    ]},
+
+  { sec:"⛰️ Berg i kretslopp · s. 63",
+    q:"Hur blir berg till jord?",
+    opts:[
+      "Berg nöts ner av vatten och is till grus och sand",
+      "Berg smälter i solen och rinner ut över marken",
+      "Växter äter upp berget och gör om det till jord",
+      "Berg löses upp i luften och faller ner som regn"
+    ]},
+
+  { sec:"⛰️ Berg i kretslopp · s. 63",
+    q:"Hur blir grus och sand till berg igen?",
+    opts:[
+      "Det förs med floder till havet, packas ihop till ny berggrund och pressas upp till nya berg",
+      "Det fryser till is och blir hårt som berg",
+      "Växternas rötter limmar ihop det till nya berg",
+      "Det blåser upp i luften och samlas på bergstopparna"
+    ]},
+
+  { sec:"⛰️ Berg i kretslopp · s. 63",
+    q:"Hur lång tid tar det för berg att bli jord och sedan berg igen?",
+    opts:[
+      "Mycket lång tid – miljontals år",
+      "Ungefär 10 år",
+      "Ungefär ett år",
+      "Några veckor"
+    ]},
+
+  { sec:"✅ Rätt eller fel? · Mark",
+    q:"Vilket av påståendena är <b>RÄTT</b>?",
+    opts:[
+      "En bergart kan bestå av flera olika kemiska föreningar",
+      "Markens långsamma kretslopp tar ungefär 10 år",
+      "Det finns gott om odlingsbar mark i världen",
+      "Söndervittrat berg ligger alltid kvar på samma plats"
+    ]},
+
+  { sec:"❌ Rätt eller fel? · Mark",
+    q:"Vilket av påståendena är <b>FEL</b>?",
+    opts:[
+      "Markens långsamma kretslopp tar ungefär 10 år",
+      "Söndervittrat berg flyttas till andra ställen med hjälp av vatten",
+      "Det är brist på odlingsbar mark i världen",
+      "Jord innehåller rester av döda växter och djur"
+    ]},
+
+  // ══ DEL 4: SYROR OCH BASER (s. 64–70) ════════════════════════
+  { sec:"🧪 Indikatorer · s. 64",
+    q:"Vad är en indikator?",
+    opts:[
+      "Ett ämne som får olika färg i sura, neutrala och basiska lösningar",
+      "Ett ämne som gör alla lösningar sura",
+      "Ett ämne som gör en sur lösning neutral",
+      "Ett instrument som mäter hur varm en lösning är"
+    ]},
+
+  { sec:"🧪 Indikatorer · s. 64",
+    q:"Vilka färger får BTB?",
+    opts:[
+      "Gul i sur, grön i neutral och blå i basisk lösning",
+      "Blå i sur, grön i neutral och gul i basisk lösning",
+      "Röd i sur, gul i neutral och grön i basisk lösning",
+      "Gul i sur, blå i neutral och grön i basisk lösning"
+    ]},
+
+  { sec:"🧪 Indikatorer · s. 64–65",
+    q:"Vilka av dessa kan man använda som indikatorer?",
+    opts:[
+      "Rödkål, rödbetor och pH-papper",
+      "Salt, socker och mjöl",
+      "Kalk, soda och ammoniak",
+      "Vatten, olja och mjölk"
+    ]},
+
+  { sec:"📏 pH-skalan · s. 65",
+    q:"Vad stämmer om pH-skalan?",
+    opts:[
+      "Den går från 0 till 14 – syra under 7, neutral 7, bas över 7",
+      "Den går från 0 till 14 – bas under 7, neutral 7, syra över 7",
+      "Den går från 0 till 10 – syra under 5, neutral 5, bas över 5",
+      "Den går från 1 till 100 – syra under 50, neutral 50, bas över 50"
+    ]},
+
+  { sec:"🍋 Syror · s. 66",
+    q:"Vilka egenskaper har syror?",
+    opts:[
+      "Smakar surt, har lågt pH, färgar BTB gult och kan vara frätande",
+      "Känns hala, har högt pH, färgar BTB blått och kan vara frätande",
+      "Smakar sött, har pH 7, färgar BTB grönt och är aldrig farliga",
+      "Smakar surt, har högt pH, färgar BTB blått och är aldrig farliga"
+    ]},
+
+  { sec:"🧼 Baser · s. 68",
+    q:"Vilka egenskaper har baser?",
+    opts:[
+      "Känns hala, har högt pH, färgar BTB blått och starka baser är frätande",
+      "Smakar surt, har lågt pH, färgar BTB gult och kan vara frätande",
+      "Känns hala, har lågt pH, färgar BTB gult och är aldrig farliga",
+      "Smakar sött, har pH 7, färgar BTB grönt och är aldrig farliga"
+    ]},
+
+  { sec:"🏭 Starka syror · s. 66–67",
+    q:"Vilka är de tre starka syrorna som används i industrin?",
+    opts:[
+      "Saltsyra, svavelsyra och salpetersyra",
+      "Citronsyra, ättiksyra och kolsyra",
+      "Saltsyra, ättiksyra och natronlut",
+      "Svavelsyra, kolsyra och ammoniak"
+    ]},
+
+  { sec:"🧴 Vanliga syror och baser · s. 66–69",
+    q:"Vilket par stämmer?",
+    opts:[
+      "Natronlut – stark bas som används för att rensa avlopp",
+      "Ättiksyra – stark syra som finns i bilbatterier",
+      "Ammoniak – stark syra som finns i magsäcken",
+      "Citronsyra – stark bas som används för att göra tvål"
+    ]},
+
+  { sec:"🌧️ Försurning · s. 69",
+    q:"Vad orsakar försurning?",
+    opts:[
+      "Svaveldioxid och kväveoxider från förbränning av kol och olja löser sig i regnet – surt regn",
+      "Kalk från skogarna löser sig i regnet och gör det basiskt",
+      "Ozon från ozonlagret faller ner med regnet och gör sjöarna sura",
+      "Syre från växterna löser sig i sjöarna och sänker pH-värdet"
+    ]},
+
+  { sec:"🌧️ Försurning · s. 69",
+    q:"Vad händer i naturen vid försurning?",
+    opts:[
+      "pH sjunker i mark och vatten – det blir sämre för växter och djur, och fortplantningen störs",
+      "pH stiger i mark och vatten – växter och djur växer snabbare",
+      "Vattnet blir varmare – fiskarna simmar till andra sjöar",
+      "Ozonlagret blir tunnare – mer UV-ljus når sjöarna"
+    ]},
+
+  { sec:"🌿 Åtgärder · s. 70",
+    q:"Vad är det <b>bästa</b> sättet att stoppa försurningen?",
+    opts:[
+      "Minska utsläppen – kalkning hjälper bara mot skadorna",
+      "Kalka sjöarna – då är problemet löst för alltid",
+      "Hälla syra i sjöarna så att pH-värdet blir neutralt",
+      "Plantera mer skog runt sjöarna"
+    ]},
+
+  { sec:"✅❌ Rätt eller fel? · Syror och baser",
+    q:"Vilket av påståendena är <b>FEL</b>?",
+    opts:[
+      "Om man droppar BTB på en citron färgas den blå",
+      "En syra har ett pH-värde som är lägre än 7",
+      "Baser är ovanliga i naturen",
+      "En neutral lösning är varken sur eller basisk"
+    ]},
+];
+
+// ── CONSTANTS ─────────────────────────────────────────────────────
+const TOTAL_STEPS  = 12;
+const TOTAL_STAGES = 4;
+const STAGE_SIZE   = 12;
+const TOTAL_Q      = TOTAL_STAGES*STAGE_SIZE;
+const SAFE_STEPS   = new Set([1, 4, 7, 10]);
+const STEP_PTS     = [0,10,20,30,50,75,100,150,200,300,400,500,750];
+const STAGE_NAMES  = ['Luft','Vatten','Mark','Syror och baser'];
+const STAGE_EMOJI  = ['💨','💧','🪨','🧪'];
+
+// ── STATE ─────────────────────────────────────────────────────────
+let currentStep=1, currentStage=1, lives=3, score=0;
+let stagePool=[], qStageIndex=0, currentOptions=[];
+let answered=false, startTime=null, timerInterval=null;
+let highestSafe=1;
+
+function shuffle(a){
+  const b=[...a];
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  return b;
+}
+
+function newGame(){
+  ['gameover','halftime','victory'].forEach(id=>document.getElementById(id).classList.remove('show'));
+  clearInterval(timerInterval);
+  score=0; startTime=null;
+  document.getElementById('timeDisplay').textContent='0:00';
+  startStage(1);
+}
+
+function startStage(n){
+  currentStage=n; currentStep=1; lives=3; highestSafe=1;
+  qStageIndex=0; answered=false;
+  stagePool=shuffle(allPairs.slice((n-1)*STAGE_SIZE, n*STAGE_SIZE));
+  updateLives(); updateTopBar(); buildStaircase(); loadQuestion();
+}
+
+function startNextStage(){
+  document.getElementById('halftime').classList.remove('show');
+  startStage(currentStage+1);
+}
+
+function stageIcon(){ return STAGE_EMOJI[currentStage-1]; }
+
+function buildStaircase(){
+  const sc=document.getElementById('staircase');
+  sc.innerHTML='';
+  for(let s=TOTAL_STEPS;s>=1;s--){
+    const isSafe=SAFE_STEPS.has(s);
+    if(isSafe && s>1){
+      const lbl=document.createElement('div');
+      lbl.className='safe-label'; lbl.textContent='▲ GOLV';
+      sc.appendChild(lbl);
+    }
+    const row=document.createElement('div');
+    const isPassed=s<currentStep, isCurrent=s===currentStep;
+    row.className='step-row'+(isSafe?' safe':'')+(isPassed?' passed':isCurrent?' current':' future');
+    row.id='sr'+s;
+    row.innerHTML=`<span class="step-num">${s}</span><div class="step-bar"></div><span class="step-icon">${isCurrent?stageIcon():isPassed?'✓':''}</span>`;
+    sc.appendChild(row);
+  }
+}
+
+function updateStaircase(){
+  for(let s=1;s<=TOTAL_STEPS;s++){
+    const row=document.getElementById('sr'+s);
+    if(!row) continue;
+    const isSafe=SAFE_STEPS.has(s), isPassed=s<currentStep, isCurrent=s===currentStep;
+    row.className='step-row'+(isSafe?' safe':'')+(isPassed?' passed':isCurrent?' current':' future');
+    row.querySelector('.step-icon').textContent=isCurrent?stageIcon():isPassed?'✓':'';
+  }
+}
+
+function loadQuestion(){
+  answered=false; hideFeedback();
+  if(qStageIndex>=stagePool.length){
+    stagePool=shuffle(allPairs.slice((currentStage-1)*STAGE_SIZE, currentStage*STAGE_SIZE));
+    qStageIndex=0;
+  }
+  const pair=stagePool[qStageIndex++];
+  const correctText=pair.opts[0];
+  currentOptions=shuffle(pair.opts).map(text=>({text, correct: text===correctText}));
+
+  const isSafe=SAFE_STEPS.has(currentStep);
+  const badge=document.getElementById('stepBadge');
+  badge.textContent=`Del ${currentStage}/${TOTAL_STAGES} · Steg ${currentStep} av ${TOTAL_STEPS}${isSafe?' 🛡':''}`;
+  badge.className='step-badge'+(isSafe?' safe-step':'');
+  document.getElementById('sectionTag').textContent=pair.sec;
+  document.getElementById('questionText').innerHTML=pair.q;
+
+  const labels=['A','B','C','D'];
+  const container=document.getElementById('answers');
+  container.innerHTML='';
+  currentOptions.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='ans-btn';
+    btn.innerHTML=`<span class="ans-key">${labels[i]}</span><span>${opt.text}</span>`;
+    btn.addEventListener('click',()=>selectAnswer(i));
+    container.appendChild(btn);
+  });
+
+  updateTopBar(); updateStaircase();
+}
+
+function selectAnswer(idx){
+  if(answered) return;
+  answered=true;
+  if(!startTime){startTime=Date.now();timerInterval=setInterval(updateTimer,1000);}
+
+  const btns=document.querySelectorAll('.ans-btn');
+  btns.forEach(b=>b.disabled=true);
+  const opt=currentOptions[idx];
+  const pts=STEP_PTS[currentStep]||0;
+
+  if(opt.correct){
+    btns[idx].classList.add('correct');
+    score+=pts;
+    showFeedback('ok',`✓ Rätt! +${pts} poäng`);
+    updateTopBar();
+    if(SAFE_STEPS.has(currentStep)) highestSafe=currentStep;
+    if(currentStep>=TOTAL_STEPS){
+      if(currentStage<TOTAL_STAGES){ setTimeout(showHalftime,900); }
+      else { setTimeout(showVictory,900); }
+      return;
+    }
+    currentStep++;
+    setTimeout(loadQuestion,1100);
+  } else {
+    btns[idx].classList.add('wrong-pick');
+    currentOptions.forEach((o,i)=>{if(o.correct) btns[i].classList.add('correct');});
+    document.getElementById('qPanel').classList.add('shake');
+    setTimeout(()=>document.getElementById('qPanel').classList.remove('shake'),420);
+    lives--;
+    updateLives();
+    if(lives<=0){
+      showFeedback('wrong','✗ Fel! Inga liv kvar.');
+      setTimeout(showGameOver,1200);
+    } else {
+      const fell=currentStep-highestSafe;
+      currentStep=highestSafe;
+      showFeedback('wrong',`✗ Fel!${fell>0?' Föll '+fell+' steg.':''} ${lives} liv kvar. Fortsätter från steg ${currentStep}.`);
+      setTimeout(loadQuestion,1900);
+    }
+  }
+}
+
+function showHalftime(){
+  document.getElementById('htEmoji').textContent=STAGE_EMOJI[currentStage];
+  document.getElementById('htTitle').textContent=`Del ${currentStage} av ${TOTAL_STAGES} klar!`;
+  document.getElementById('htDesc').textContent=`Bra jobbat! ${currentStage*STAGE_SIZE} av ${TOTAL_Q} frågor avklarade. Nu väntar del ${currentStage+1}: ${STAGE_NAMES[currentStage]}.`;
+  document.getElementById('htScore').textContent=score+' p';
+  document.getElementById('htLives').textContent=lives+' ❤️';
+  document.getElementById('htBtn').textContent=`Fortsätt till del ${currentStage+1} →`;
+  for(let i=1;i<=TOTAL_STAGES;i++){
+    const d=document.getElementById('hd'+i);
+    d.className='ht-dot'+(i<=currentStage?' done':i===currentStage+1?' active':'');
+  }
+  document.getElementById('halftime').classList.add('show');
+}
+
+function showGameOver(){
+  clearInterval(timerInterval);
+  document.getElementById('goStep').textContent=currentStep;
+  document.getElementById('goStage').textContent=currentStage;
+  document.getElementById('goScore').textContent=score+' p';
+  document.getElementById('gameover').classList.add('show');
+}
+function showVictory(){
+  clearInterval(timerInterval);
+  const s=Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('vScore').textContent=score+' p';
+  document.getElementById('vLives').textContent=lives+' ❤️';
+  document.getElementById('vTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  document.getElementById('victory').classList.add('show');
+}
+
+function showFeedback(type,msg){const f=document.getElementById('feedback');f.className='feedback '+type;f.textContent=msg;}
+function hideFeedback(){document.getElementById('feedback').className='feedback hidden';}
+function updateLives(){[1,2,3].forEach(i=>document.getElementById('h'+i).classList.toggle('lost',i>lives));}
+function updateTopBar(){
+  document.getElementById('stageDisplay').textContent=currentStage;
+  document.getElementById('stepDisplay').textContent=currentStep;
+  document.getElementById('scoreDisplay').textContent=score;
+  for(let i=1;i<=TOTAL_STAGES;i++){
+    const d=document.getElementById('sd'+i);
+    d.className='stage-dot'+(i<currentStage?' done':i===currentStage?' active':'');
+  }
+}
+function updateTimer(){
+  if(!startTime) return;
+  const s=Math.floor((Date.now()-startTime)/1000);
+  document.getElementById('timeDisplay').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+
+document.addEventListener('keydown',e=>{
+  const m={a:0,b:1,c:2,d:3};const k=e.key.toLowerCase();
+  if(k in m) selectAnswer(m[k]);
+});
+
+newGame();
+</script>
+</body>
+</html>
